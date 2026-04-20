@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XomaxX</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="logo" onclick="showPage('home')">Xoma<span>x</span>X</div>
+  <nav class="nav">
+    <span><span class="status-dot"></span></span>
+    <button class="nav-btn active" id="nav-home" onclick="showPage('home'); setActive('nav-home')">Produits</button>
+    <button class="nav-btn" id="nav-stock" onclick="showPage('stock'); setActive('nav-stock')">Stock</button>
+    <button class="nav-btn" id="nav-add" onclick="showPage('add'); setActive('nav-add')">+ Ajouter</button>
+  </nav>
+</header>
+
+<main class="main">
+
+  <!-- ═══════════════ HOME PAGE ═══════════════ -->
+  <div id="page-home" class="page active">
+    <div class="hero">
+      <h1>Catalogue Produits</h1>
+      <p>// GESTION INVENTAIRE AVANCÉE</p>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Produits</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="stat-value">—</div>
+        <div class="stat-label">Valeur Stock</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="stat-low">—</div>
+        <div class="stat-label">Stock Faible</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="stat-cats">—</div>
+        <div class="stat-label">Catégories</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" class="search-input" id="search-input" placeholder="Rechercher un produit..." oninput="handleSearch()">
+      </div>
+      <select class="filter-select" id="cat-filter" onchange="handleFilter()">
+        <option value="">Toutes catégories</option>
+      </select>
+      <select class="filter-select" id="price-filter" onchange="handleFilter()">
+        <option value="">Prix max</option>
+        <option value="100">≤ 100 MAD</option>
+        <option value="500">≤ 500 MAD</option>
+        <option value="1000">≤ 1000 MAD</option>
+        <option value="5000">≤ 5000 MAD</option>
+      </select>
+      <button class="btn" onclick="resetFilters()">↺ Reset</button>
+    </div>
+
+    <div class="sort-pills">
+      <span class="sort-label">Trier :</span>
+      <button class="sort-pill active" onclick="sortProducts('id','asc',this)">ID</button>
+      <button class="sort-pill" onclick="sortProducts('name','asc',this)">Nom A→Z</button>
+      <button class="sort-pill" onclick="sortProducts('name','desc',this)">Nom Z→A</button>
+      <button class="sort-pill" onclick="sortProducts('price','asc',this)">Prix ↑</button>
+      <button class="sort-pill" onclick="sortProducts('price','desc',this)">Prix ↓</button>
+      <button class="sort-pill" onclick="sortProducts('quantity','asc',this)">Stock ↑</button>
+      <button class="sort-pill" onclick="sortProducts('quantity','desc',this)">Stock ↓</button>
+    </div>
+
+    <div id="products-grid" class="products-grid"></div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- ═══════════════ DETAIL PAGE ═══════════════ -->
+  <div id="page-detail" class="page">
+    <div class="detail-container">
+      <button class="back-btn" onclick="showPage('home')">← Retour au catalogue</button>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ADD PAGE ═══════════════ -->
+  <div id="page-add" class="page">
+    <div class="form-container">
+      <button class="back-btn" onclick="showPage('home')">← Retour au catalogue</button>
+      <div class="form-card">
+        <div class="form-title"><span class="form-title-icon" style="color:var(--accent)">+</span> Nouveau Produit</div>
+        <div class="form-group">
+          <label class="form-label">ID Produit</label>
+          <input type="number" class="form-input" id="add-id" placeholder="ex: 10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nom du produit</label>
+          <input type="text" class="form-input" id="add-name" placeholder="ex: MacBook Pro">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <input type="text" class="form-input" id="add-category" placeholder="ex: Informatique">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Prix (MAD)</label>
+          <input type="number" class="form-input" id="add-price" placeholder="ex: 1500">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantité</label>
+          <input type="number" class="form-input" id="add-quantity" placeholder="ex: 5">
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="showPage('home')">Annuler</button>
+          <button class="btn primary" onclick="addProduct()">Créer le produit →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ EDIT PAGE ═══════════════ -->
+  <div id="page-edit" class="page">
+    <div class="form-container">
+      <button class="back-btn" onclick="showPage('detail')">← Retour au produit</button>
+      <div class="form-card">
+        <div class="form-title">
+          <span class="form-title-icon" style="color:var(--accent3)">✎</span> Modifier Produit
+          <span class="form-title-sub" id="edit-id-label"></span>
+        </div>
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label class="form-label">Nom du produit</label>
+          <input type="text" class="form-input" id="edit-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <input type="text" class="form-input" id="edit-category">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Prix (MAD)</label>
+          <input type="number" class="form-input" id="edit-price">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantité</label>
+          <input type="number" class="form-input" id="edit-quantity">
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="showPage('detail')">Annuler</button>
+          <button class="btn primary" onclick="saveEdit()">Enregistrer →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ STOCK PAGE ═══════════════ -->
+  <div id="page-stock" class="page">
+    <div class="hero">
+      <h1>Gestion du Stock</h1>
+      <p>// ANALYSE EN TEMPS RÉEL</p>
+    </div>
+
+    <div class="stock-value-card">
+      <div>
+        <div class="stock-value-label">Valeur totale du stock</div>
+        <div class="stock-value-amount" id="total-stock-val">Chargement...</div>
+      </div>
+      <button class="btn" onclick="loadStockValue()">↺ Actualiser</button>
+    </div>
+
+    <div class="section-tabs">
+      <button class="section-tab active" id="tab-available" onclick="loadStockTab('available', this)">✓ Disponibles</button>
+      <button class="section-tab" id="tab-low" onclick="loadStockTab('low-stock', this)">⚠ Stock faible</button>
+      <button class="section-tab" id="tab-out" onclick="loadStockTab('out-of-stock', this)">✕ Rupture</button>
+    </div>
+
+    <div id="stock-grid" class="products-grid"></div>
+  </div>
+
+</main>
+
+<!-- ═══════════════ DELETE MODAL ═══════════════ -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h3 style="color:var(--danger)">⚠ Supprimer le produit</h3>
+    <p id="delete-modal-text">Confirmer la suppression ?</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn danger" id="confirm-delete-btn">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TOASTS ═══════════════ -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
