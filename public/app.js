@@ -11,7 +11,27 @@ let filteredProducts = [];
 let currentProduct = null;
 let currentPage    = 0;
 const PAGE_SIZE    = 9;
+const LOW_STOCK_THRESHOLD = 5;   // seuil unique « stock faible »
 let currentSort    = { by: 'id', dir: 'asc' };
+
+/* ══════════════════════════════════════════════
+   SÉCURITÉ — échappement HTML (anti-XSS)
+══════════════════════════════════════════════ */
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Pour insérer une valeur dans un littéral JS placé DANS un attribut HTML
+// (ex: onclick="confirmDelete(1,'...')"). On échappe d'abord pour le littéral
+// JS (\ et '), puis pour l'attribut HTML.
+function jsStringAttr(str) {
+  return escapeHtml(String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
 
 /* ══════════════════════════════════════════════
    NAVIGATION
@@ -41,7 +61,7 @@ function toast(msg, type = 'info') {
   const colors = { success: '#68d391', error: '#fc8181', info: '#63b3ed' };
   const t = document.createElement('div');
   t.className = `toast ${type}`;
-  t.innerHTML = `<span style="color:${colors[type]};font-size:1rem">${icons[type]}</span>${msg}`;
+  t.innerHTML = `<span style="color:${colors[type]};font-size:1rem">${icons[type]}</span>${escapeHtml(msg)}`;
   tc.appendChild(t);
   setTimeout(() => {
     t.style.opacity = '0';
@@ -87,7 +107,7 @@ async function updateStats() {
   document.getElementById('stat-total').textContent = allProducts.length;
   const cats = [...new Set(allProducts.map(p => p.category))];
   document.getElementById('stat-cats').textContent  = cats.length;
-  const low = allProducts.filter(p => p.quantity > 0 && p.quantity <= 5).length;
+  const low = allProducts.filter(p => p.quantity > 0 && p.quantity <= LOW_STOCK_THRESHOLD).length;
   document.getElementById('stat-low').textContent = low;
 
   // Valeur du stock via l'API dédiée
@@ -143,7 +163,10 @@ function sortFiltered() {
   filteredProducts.sort((a, b) => {
     let va = a[by], vb = b[by];
     if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
-    return dir === 'asc' ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+    let cmp = 0;
+    if (va > vb) cmp = 1;
+    else if (va < vb) cmp = -1;
+    return dir === 'asc' ? cmp : -cmp;
   });
   currentPage = 0;
   renderPage();
@@ -186,20 +209,24 @@ function renderPage() {
 }
 
 function productCard(p) {
-  const qtyClass = p.quantity === 0 ? 'zero' : p.quantity <= 3 ? 'low' : '';
+  const qtyClass = p.quantity === 0 ? 'zero' : p.quantity <= LOW_STOCK_THRESHOLD ? 'low' : '';
   const tag = p.quantity === 0
     ? '<span class="tag tag-danger">Rupture</span>'
-    : p.quantity <= 5
+    : p.quantity <= LOW_STOCK_THRESHOLD
     ? '<span class="tag tag-warning">Stock faible</span>'
     : '<span class="tag tag-success">En stock</span>';
+
+  const safeName     = escapeHtml(p.name);
+  const safeCategory = escapeHtml(p.category);
+  const nameArg      = jsStringAttr(p.name);
 
   return `
     <div class="product-card" onclick="viewProduct(${p.id})">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.2rem;">
-        <span class="card-category">${p.category}</span>
+        <span class="card-category">${safeCategory}</span>
         ${tag}
       </div>
-      <div class="card-name">${p.name}</div>
+      <div class="card-name">${safeName}</div>
       <div class="card-id"># ${String(p.id).padStart(4, '0')}</div>
       <div class="card-row">
         <span class="card-label">Prix</span>
@@ -212,7 +239,7 @@ function productCard(p) {
       <div class="card-actions" onclick="event.stopPropagation()">
         <button class="btn" onclick="viewProduct(${p.id})">Détails</button>
         <button class="btn btn-edit" onclick="openEditPage(${p.id})">✎ Modifier</button>
-        <button class="btn danger" onclick="confirmDelete(${p.id},'${p.name.replace(/'/g, "\\'")}')">✕</button>
+        <button class="btn danger" onclick="confirmDelete(${p.id},'${nameArg}')">✕</button>
       </div>
     </div>`;
 }
@@ -253,19 +280,23 @@ async function viewProduct(id) {
     const p = await res.json();
     currentProduct = p;
 
-    const qtyColor = p.quantity === 0 ? 'var(--danger)' : p.quantity <= 5 ? 'var(--accent3)' : 'var(--success)';
+    const qtyColor = p.quantity === 0 ? 'var(--danger)' : p.quantity <= LOW_STOCK_THRESHOLD ? 'var(--accent3)' : 'var(--success)';
     const statusTag = p.quantity === 0
       ? '<span class="tag tag-danger" style="font-size:0.72rem;padding:5px 14px">Rupture de stock</span>'
-      : p.quantity <= 5
+      : p.quantity <= LOW_STOCK_THRESHOLD
       ? '<span class="tag tag-warning" style="font-size:0.72rem;padding:5px 14px">Stock faible</span>'
       : '<span class="tag tag-success" style="font-size:0.72rem;padding:5px 14px">Disponible</span>';
+
+    const safeName     = escapeHtml(p.name);
+    const safeCategory = escapeHtml(p.category);
+    const nameArg      = jsStringAttr(p.name);
 
     content.innerHTML = `
       <div class="detail-card">
         <div class="detail-header">
           <div>
-            <span class="card-category">${p.category}</span>
-            <div class="detail-title">${p.name}</div>
+            <span class="card-category">${safeCategory}</span>
+            <div class="detail-title">${safeName}</div>
             <div class="card-id" style="margin-top:0.3rem">Produit # ${String(p.id).padStart(4,'0')}</div>
           </div>
           <div>${statusTag}</div>
@@ -294,12 +325,12 @@ async function viewProduct(id) {
           </div>
           <div class="detail-stat">
             <div class="detail-stat-label">Catégorie</div>
-            <div class="detail-stat-val" style="font-size:1.2rem">${p.category}</div>
+            <div class="detail-stat-val" style="font-size:1.2rem">${safeCategory}</div>
           </div>
         </div>
         <div class="detail-actions">
           <button class="btn primary" onclick="openEditPage(${p.id})">✎ Modifier</button>
-          <button class="btn danger"  onclick="confirmDelete(${p.id},'${p.name.replace(/'/g,"\\'")}')">✕ Supprimer</button>
+          <button class="btn danger"  onclick="confirmDelete(${p.id},'${nameArg}')">✕ Supprimer</button>
         </div>
       </div>`;
   } catch (e) {

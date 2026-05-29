@@ -1,6 +1,8 @@
 # XomaxX — Gestion de Produits
 
-Interface web connectée à l'API de ton collègue via un proxy Node.js (résout le problème CORS).
+Dashboard de gestion de produits : interface web (frontend) connectée à une API REST
+via un proxy Node.js qui résout le problème CORS. CRUD complet, filtres, recherche et
+interface moderne.
 
 ## Structure du projet
 
@@ -57,3 +59,15 @@ http://localhost:3000
 | GET | /products/low-stock | Stock faible |
 | GET | /products/out-of-stock | Rupture de stock |
 | GET | /products/stock-value | Valeur totale du stock |
+
+## Variables d'environnement
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `PORT` | `3000` | Port d'écoute du serveur |
+| `API_BASE` | `https://apipostman.onrender.com/api` | URL de l'API distante |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | Origines CORS autorisées (séparées par des virgules) |
+
+## Crédits
+
+Frontend développé par moi, API REST développée par mon collègue.
